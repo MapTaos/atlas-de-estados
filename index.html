@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas de Estados · Estados Unidos</title>
+<meta name="description" content="Practica geografía con mapas físicos interactivos de países, estados y provincias.">
+<style>
+:root{color-scheme:dark;--bg:#101819;--panel:#172426;--line:#35494b;--ink:#f4f4e9;--muted:#b4c6c3;--accent:#f4ce79;--good:#9cf2bf;--bad:#ffaaa0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem system-ui,sans-serif}
+main{width:min(1500px,100%);margin:auto;padding:10px clamp(4px,1vw,16px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+h1,h2,p{margin:0}h1{font-family:Georgia,serif;font-size:clamp(1.7rem,4vw,2.4rem);font-weight:normal}
+button,a{color:inherit}button{background:#233335;border:1px solid #526969;border-radius:8px;padding:9px 13px;font:inherit;cursor:pointer;min-height:44px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button:hover{background:#354a4c}button:disabled{opacity:.55;cursor:default}
+.primary{background:var(--accent);color:#242215;border-color:var(--accent);font-weight:700}.primary:hover{background:#ffde95}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.score,.prompt,.foot{padding:6px clamp(8px,2vw,18px)}
+.score{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;font-size:.95rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.counts{display:grid;grid-template-columns:1fr auto;gap:1px 5px}
+.score strong{color:var(--ink)}#ok{color:var(--good)}#nok{color:var(--bad)}
+progress{width:100%;height:4px;display:block;appearance:none;border:0;background:#293b3d;color:var(--accent)}progress::-webkit-progress-bar{background:#293b3d}progress::-webkit-progress-value{background:var(--accent)}progress::-moz-progress-bar{background:var(--accent)}
+.prompt{text-align:center}.prompt p{color:var(--muted);font-size:.92rem}.prompt h2{color:var(--accent);font-family:Georgia,serif;font-size:clamp(1.55rem,4.2vw,2.4rem);font-weight:normal;line-height:1.13}
+#feedback{min-height:1.5em;margin-top:3px;color:var(--ink);font-size:.92rem}
+.map-picker{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0;min-width:0}.map-picker legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.map-option{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:7px 11px;background:#233335;border:1px solid #526969;border-radius:8px;cursor:pointer}.map-option:has(input:checked){border-color:var(--accent);color:var(--accent)}.map-option input{accent-color:var(--accent);margin:0}.map-picker[hidden]{display:none}
+.mapwrap{background:#132021;position:relative}
+#lens-hint{position:absolute;z-index:1;top:6px;left:50%;transform:translateX(-50%);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;width:max-content;max-width:95%;pointer-events:none}
+svg.choosing-zoom,svg.choosing-zoom .state{cursor:zoom-in}
+svg{display:block;width:100%;height:auto;max-height:78vh;touch-action:manipulation}
+.state{fill:transparent;stroke:none;stroke-width:1;stroke-linejoin:round;vector-effect:non-scaling-stroke;outline:none}
+.state.correct{fill:#51df85;fill-opacity:.68;stroke:#9cf2bf;stroke-width:1.05;stroke-opacity:1}
+.state.incorrect{fill:#ffaaa0;fill-opacity:.72}
+.play .state{cursor:pointer}
+svg:has(.state:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.terrain-layer,.answer-marker{pointer-events:none}
+.answer-marker{stroke:#192321;stroke-width:2}
+.answer-marker[hidden]{display:none}
+#study-labels{pointer-events:none}
+.state-callout-line{stroke:#f6e8bc;stroke-width:1.15}
+#state-arrow path{fill:#f6e8bc}
+text.maplabel{fill:#f4f4e9;stroke:#213a3b;stroke-width:2.5;paint-order:stroke;text-anchor:middle;dominant-baseline:middle;font-weight:650;font-size:11px;pointer-events:none}
+text.maplabel.callout{text-anchor:start;font-size:13px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line)}.actions{display:flex;gap:6px;flex-wrap:wrap}
+.source[hidden]{display:none}.source{display:inline-block;margin-top:6px;color:var(--muted);font-size:.8rem}
+main[data-mode="play"] header{display:none}
+@media(max-width:600px){
+  main{padding:0}
+  header{padding:4px 8px;margin:0}
+  .board{border-inline:0;border-radius:0}
+  .foot button,header button,.map-option{font-size:.88rem}
+  .score{font-size:.87rem;align-items:center}
+  svg{max-height:none}
+  .source{margin-inline:8px}
+}
+.map-menu{padding:clamp(16px,4vw,36px);background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.map-menu h2{margin-bottom:16px;font:normal clamp(1.45rem,4vw,2rem) Georgia,serif}
+.map-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.map-card{overflow:hidden;padding:0;text-align:left;background:#233335}
+.map-card img{display:block;width:100%;height:clamp(110px,22vw,230px);object-fit:cover}
+.map-card .card-name{display:block;padding:12px 14px;font-weight:700}
+.map-card small{display:block;margin-top:3px;color:var(--muted);font-weight:400}
+.state.island-target{stroke:transparent;stroke-width:9;pointer-events:all}
+.state.island-target.correct{stroke:#51df85}
+.state.island-target.incorrect{stroke:#ffaaa0}
+.with-borders .state,.with-borders .state.island-target{stroke:#000;stroke-width:.28;stroke-opacity:1}
+.with-borders .state:focus-visible{stroke:#fff;stroke-width:2}
+.lens-button{padding:7px 10px;display:inline-flex;align-items:center;gap:6px}
+.lens-button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.lens-button[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+.lens-button[aria-pressed="true"] .lens-slash{display:none}
+.lens-slash-underlay{stroke:#233335;stroke-width:4}
+.lens-button:hover .lens-slash-underlay{stroke:#354a4c}
+[hidden]{display:none!important}
+</style>
+<script src="map.js" defer></script>
+<script src="africa.js" defer></script>
+<script src="world-maps.js" defer></script>
+<script src="game.js" defer></script>
+</head>
+<body><main>
+<header><h1>Atlas de Estados</h1><button id="review" hidden>Ver mapa con nombres</button></header>
+<section id="map-menu" class="map-menu" aria-labelledby="menu-title">
+<h2 id="menu-title">Elige un mapa</h2>
+<div class="map-choices" id="map-choices"></div>
+</section>
+<section class="board" id="board" aria-label="Juego de geografía" hidden>
+<div class="score" id="score">
+<span><strong id="total"></strong> <span id="unit"></span></span>
+<div class="counts"><span>Aciertos</span><strong id="ok">0</strong><span>Fallos</span><strong id="nok">0</strong></div>
+<span>Tiempo <strong id="clock">00:00</strong></span>
+</div>
+<progress id="progress" max="48" value="0" aria-label="Progreso de la partida"></progress>
+<div class="prompt"><p id="instruction"></p><h2 id="question"></h2><p id="feedback" role="status"></p></div>
+<div class="mapwrap"><p id="lens-hint" role="status" hidden>Toca la zona que quieres ampliar</p><svg id="map" viewBox="0 0 975 620" aria-label="Mapa de Estados Unidos" role="group"><image id="terrain" class="terrain-layer" x="0" y="0" aria-hidden="true"/><g id="shapes" clip-path="url(#map-clip)"></g><defs><clipPath id="map-clip"><rect id="map-clip-rect"/></clipPath><marker id="state-arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z"/></marker></defs><g id="study-labels" aria-hidden="true" style="display:none"><g id="callout-lines"></g><g id="labels"></g></g><circle id="answer-marker" class="answer-marker" r="7" hidden aria-hidden="true"/></svg></div>
+<div class="foot">
+<fieldset class="map-picker" id="map-picker">
+<legend>Tipo de mapa</legend>
+<label class="map-option"><input type="radio" name="map-type" value="physical-with-borders" checked> Con fronteras</label>
+<label class="map-option"><input type="radio" name="map-type" value="physical"> Sin fronteras</label>
+</fieldset>
+<div class="actions"><button id="lens" class="lens-button" type="button" aria-label="Lupa" aria-pressed="false" title="Activar lupa">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 5 5"/><g class="lens-slash"><path class="lens-slash-underlay" d="M3 21 21 3"/><path d="M3 21 21 3"/></g></svg>
+<span>Lupa</span></button><button id="back" hidden>Volver</button><button id="start" class="primary">Empezar</button></div>
+</div>
+</section>
+<div id="usa-sources" hidden><a class="source" href="https://github.com/topojson/us-atlas">Cartografía · U.S. Atlas / U.S. Census Bureau</a> <a class="source" href="https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-2/">Relieve · Natural Earth</a></div>
+<div id="world-sources" hidden><a class="source" href="https://www.naturalearthdata.com/">Cartografía · Natural Earth / World Atlas</a> <a class="source" id="world-image-source" href="https://science.nasa.gov/resource/blue-marble/">Imagen · NASA Blue Marble</a></div>
+</main></body></html>
