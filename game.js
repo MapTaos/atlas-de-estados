@@ -39,6 +39,7 @@ let stopped = 0;
 let lock = false;
 let transition;
 let flash;
+let wrongAnswer;
 
 function loadMap(id) {
   mapId = id;
@@ -122,6 +123,7 @@ history.replaceState({atlas: true, mode: 'menu'}, '');
 window.addEventListener('popstate', event => {
   clearTimeout(transition);
   flash = null;
+  wrongAnswer = null;
   lock = false;
   resetZoom();
   const requested = event.state?.mode;
@@ -143,6 +145,7 @@ function start() {
   missed = new Set();
   errors = 0;
   flash = null;
+  wrongAnswer = null;
   started = Date.now();
   stopped = 0;
   lock = false;
@@ -163,6 +166,7 @@ function answer(id, position) {
     if (!completed.has(id)) missed.add(id);
     queue.push(target);
   }
+  wrongAnswer = correct ? null : {name: names.get(id), position};
   flash = {target, correct, position};
   if (!queue.length) {
     stopped = Date.now();
@@ -181,6 +185,37 @@ function updateClock() {
   $('clock').textContent = [Math.floor(elapsed / 60), elapsed % 60]
     .map(value => String(value).padStart(2, '0')).join(':');
 }
+
+const wrongLabel = $('wrong-answer-label');
+const mapWrap = wrongLabel.parentElement;
+
+function renderWrongAnswer() {
+  wrongLabel.hidden = true;
+  if (mode !== 'play' || !wrongAnswer) return;
+
+  const {name, position} = wrongAnswer;
+  const box = svg.viewBox.baseVal;
+  if (position.x < box.x || position.x > box.x + box.width ||
+      position.y < box.y || position.y > box.y + box.height) return;
+
+  const matrix = svg.getScreenCTM();
+  if (!matrix) return;
+  const point = new DOMPoint(position.x, position.y).matrixTransform(matrix);
+  const bounds = mapWrap.getBoundingClientRect();
+  const x = point.x - bounds.left;
+  const y = point.y - bounds.top;
+
+  wrongLabel.textContent = name;
+  wrongLabel.hidden = false;
+  const width = wrongLabel.offsetWidth;
+  const height = wrongLabel.offsetHeight;
+  const left = Math.max(4, Math.min(x - width / 2, bounds.width - width - 4));
+  const top = y >= height + 10 ? y - height - 6 : y + 6;
+  wrongLabel.style.left = `${left}px`;
+  wrongLabel.style.top = `${Math.max(4, Math.min(top, bounds.height - height - 4))}px`;
+}
+
+new ResizeObserver(renderWrongAnswer).observe(mapWrap);
 
 function render() {
   const menu = mode === 'menu';
@@ -203,6 +238,7 @@ function render() {
   const studyGutter = mapId === 'usa' ? 145 : $('callout-lines').childElementCount ? (map.studyGutter ?? calloutGutter) : 0;
   const view = `0 0 ${map.width + (review ? studyGutter : 0)} ${map.height}`;
   svg.setAttribute('viewBox', lensView ?? view);
+  renderWrongAnswer();
   svg.classList.toggle('choosing-zoom', choosingZoom);
   const lensButton = $('lens');
   lensButton.title = lensView ? 'Quitar lupa' : choosingZoom ? 'Cancelar lupa' : 'Activar lupa';
