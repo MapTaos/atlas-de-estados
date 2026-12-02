@@ -200,7 +200,7 @@ function render() {
   $('unit').textContent = map.unit;
   svg.classList.toggle('with-borders', review || mapType === 'physical-with-borders');
   $('map-picker').hidden = review;
-  const studyGutter = mapId === 'usa' ? 145 : $('callout-lines').childElementCount ? calloutGutter : 0;
+  const studyGutter = mapId === 'usa' ? 145 : $('callout-lines').childElementCount ? (map.studyGutter ?? calloutGutter) : 0;
   const view = `0 0 ${map.width + (review ? studyGutter : 0)} ${map.height}`;
   svg.setAttribute('viewBox', lensView ?? view);
   svg.classList.toggle('choosing-zoom', choosingZoom);
